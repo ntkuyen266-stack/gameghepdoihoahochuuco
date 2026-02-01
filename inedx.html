@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghép Đôi Hóa Học Hữu Cơ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap');
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #fdf2f8; /* pink-50 */
+            background-image: 
+                radial-gradient(#fbcfe8 2px, transparent 2px),
+                linear-gradient(to bottom right, rgba(255,255,255,0.4), rgba(255,255,255,0.1));
+            background-size: 32px 32px, 100% 100%;
+            user-select: none;
+            min-height: 100vh;
+        }
+
+        h1, h2, h3 { font-family: 'Fredoka', sans-serif; }
+
+        /* --- STYLES CHO CARD --- */
+        .card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 4px solid #e5e7eb;
+            font-weight: 700;
+        }
+
+        .card:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+
+        .card.selected {
+            background-color: #fef08a !important; /* Yellow-200 */
+            border-color: #facc15 !important;
+            transform: scale(1.02);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+
+        .card.matched {
+            cursor: default;
+            pointer-events: none;
+            border-bottom-width: 0;
+            transform: scale(0.98);
+            opacity: 0.95;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); border-color: #ef4444; background-color: #fee2e2; }
+            75% { transform: translateX(5px); border-color: #ef4444; background-color: #fee2e2; }
+        }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up { animation: slideUp 0.5s ease-out forwards; }
+
+        .hidden { display: none !important; }
+
+        #confettiCanvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 100;
+        }
+
+        sub { font-size: 0.75em; }
+    </style>
+</head>
+<body class="relative text-gray-800 overflow-x-hidden">
+
+    <!-- 1. MÀN HÌNH CHỜ (LANDING PAGE) -->
+    <div id="landingPage" class="fixed inset-0 z-40 flex flex-col items-center justify-center bg-white/40 backdrop-blur-sm">
+        <div class="text-center animate-slide-up bg-white p-10 rounded-3xl shadow-2xl border-b-8 border-pink-400 max-w-lg mx-4">
+            <div class="text-6xl mb-4 animate-float">⚗️</div>
+            <h1 class="text-4xl md:text-5xl font-extrabold text-pink-600 mb-2">Hóa Học Vui</h1>
+            <p class="text-lg text-gray-500 mb-8 font-semibold">Thử thách ghép đôi danh pháp IUPAC</p>
+            
+            <!-- NÚT BẮT ĐẦU CHƠI MỚI -->
+            <button onclick="showLoginModal()" class="group relative inline-flex items-center justify-center px-8 py-4 text-xl font-bold text-white transition-all duration-200 bg-gradient-to-r from-pink-500 to-rose-500 rounded-2xl focus:outline-none hover:from-pink-600 hover:to-rose-600 hover:shadow-lg hover:-translate-y-1 active:translate-y-0 active:shadow-none border-b-4 border-pink-700 active:border-b-0 w-full md:w-auto">
+                <span class="mr-2">🎮</span> Bắt Đầu Chơi
+                <div class="absolute -top-2 -right-2 bg-yellow-400 text-yellow-900 text-xs font-bold px-2 py-1 rounded-full animate-bounce">Start</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. MODAL ĐĂNG NHẬP (Hiện sau khi bấm Bắt đầu) -->
+    <div id="loginModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-md transition-all">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl max-w-md w-full border-4 border-pink-200 transform scale-100 transition-transform">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-pink-600">Thông tin người chơi</h2>
+                <button onclick="hideLoginModal()" class="text-gray-400 hover:text-red-500 font-bold text-2xl transition">&times;</button>
+            </div>
+            
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-sm font-bold text-gray-600 mb-1 ml-1">Họ và tên</label>
+                    <input type="text" id="studentName" class="w-full px-5 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-500 focus:ring-4 focus:ring-pink-100 outline-none transition font-bold text-gray-700" placeholder="Nhập tên của bạn...">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-600 mb-1 ml-1">Lớp</label>
+                    <input type="text" id="className" class="w-full px-5 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-500 focus:ring-4 focus:ring-pink-100 outline-none transition font-bold text-gray-700" placeholder="Ví dụ: 11A1">
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="mt-8 w-full bg-green-500 hover:bg-green-600 text-white text-lg font-bold py-3 px-6 rounded-xl shadow-lg transform transition hover:-translate-y-1 active:translate-y-0 border-b-4 border-green-700 active:border-b-0 flex items-center justify-center gap-2">
+                <span>🚀</span> Vào Lớp Ngay
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. MÀN HÌNH KẾT QUẢ -->
+    <div id="resultModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl max-w-md w-full text-center border-t-8 border-yellow-400 relative">
+            <div id="resultIcon" class="text-7xl mb-4 animate-bounce cursor-default">🎉</div>
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-2">Tổng Kết</h2>
+            
+            <div class="bg-pink-50 p-5 rounded-2xl mb-6 text-left space-y-3 border border-pink-100 shadow-inner">
+                <div class="flex justify-between border-b border-pink-200 pb-2 items-end">
+                    <span class="text-gray-500 text-sm">Học sinh</span>
+                    <span id="resName" class="font-bold text-lg text-pink-700">---</span>
+                </div>
+                <div class="flex justify-between border-b border-pink-200 pb-2 items-end">
+                    <span class="text-gray-500 text-sm">Lớp</span>
+                    <span id="resClass" class="font-bold text-lg text-pink-700">---</span>
+                </div>
+                <div class="flex justify-between items-end">
+                    <span class="text-gray-500 text-sm">Thời gian</span>
+                    <span id="resTime" class="font-mono font-bold text-lg text-gray-700">00:00</span>
+                </div>
+                
+                <div class="mt-4 flex justify-between items-center bg-white p-3 rounded-xl border-2 border-green-100 shadow-sm">
+                    <span class="text-green-600 font-bold uppercase text-sm">Điểm số</span>
+                    <span id="resScore" class="text-4xl font-extrabold text-green-600">0</span>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="location.reload()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold py-3 rounded-xl transition">Thoát</button>
+                <button onclick="resetGame()" class="flex-1 bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-3 rounded-xl shadow-md border-b-4 border-yellow-600 active:border-b-0 active:translate-y-1 transition transform hover:scale-105">Chơi lại</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. GIAO DIỆN CHÍNH (GAME UI) -->
+    <div id="gameContainer" class="hidden max-w-6xl mx-auto p-4 flex flex-col min-h-screen">
+        
+        <!-- Header -->
+        <header class="bg-white/90 backdrop-blur rounded-2xl shadow-sm border border-white p-4 mb-6 flex flex-col md:flex-row justify-between items-center sticky top-2 z-30 ring-1 ring-gray-100">
+            <div class="flex items-center gap-4 w-full md:w-auto mb-3 md:mb-0">
+                <div class="bg-pink-100 p-2 rounded-xl text-3xl">👩‍🔬</div>
+                <div>
+                    <h2 class="font-extrabold text-pink-600 text-xl tracking-tight">Ghép Đôi Hóa Học</h2>
+                    <div class="text-xs text-gray-500 font-bold flex gap-2 items-center mt-1">
+                        <span id="dispName" class="bg-gray-100 px-2 py-0.5 rounded">...</span> 
+                        <span class="text-gray-300">|</span> 
+                        <span id="dispClass" class="bg-gray-100 px-2 py-0.5 rounded">...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+                <div class="flex gap-3">
+                    <div class="bg-gray-50 px-4 py-2 rounded-xl border border-gray-200 text-center min-w-[70px]">
+                        <span class="block text-[10px] text-gray-400 font-black uppercase tracking-wider">Điểm</span>
+                        <div id="score" class="text-2xl font-black text-green-500 leading-none">0</div>
+                    </div>
+                    <div class="bg-gray-800 px-4 py-2 rounded-xl border border-gray-700 text-center min-w-[80px]">
+                        <span class="block text-[10px] text-gray-400 font-black uppercase tracking-wider">Thời gian</span>
+                        <div id="timer" class="text-xl font-mono font-bold text-white leading-none mt-1">00:00</div>
+                    </div>
+                </div>
+
+                <button onclick="checkGame()" class="ml-2 bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-600 hover:to-rose-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transform transition hover:scale-105 active:scale-95 flex items-center gap-2 border-b-4 border-pink-800 active:border-b-0 active:translate-y-1">
+                    <span>✅</span> Nộp Bài
+                </button>
+            </div>
+        </header>
+
+        <!-- Game Grid -->
+        <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 pb-10">
+            
+            <!-- COLUMN A -->
+            <div class="flex flex-col gap-3">
+                <div class="text-center font-bold text-pink-800 uppercase tracking-wider mb-2 bg-pink-200/50 py-2 rounded-xl shadow-sm backdrop-blur-sm border border-pink-100">
+                    Cột A - Công thức cấu tạo
+                </div>
+                <div id="colA" class="grid grid-cols-1 gap-3">
+                    <!-- Cards injected via JS -->
+                </div>
+            </div>
+
+            <!-- COLUMN B -->
+            <div class="flex flex-col gap-3">
+                <div class="text-center font-bold text-pink-800 uppercase tracking-wider mb-2 bg-pink-200/50 py-2 rounded-xl shadow-sm backdrop-blur-sm border border-pink-100">
+                    Cột B - Tên gọi (IUPAC)
+                </div>
+                <div id="colB" class="grid grid-cols-1 gap-3">
+                    <!-- Cards injected via JS -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <canvas id="confettiCanvas"></canvas>
+
+    <script>
+        // --- DỮ LIỆU ---
+        const chemData = [
+            { id: 1, struct: 'CH<sub>3</sub>-CO-CH<sub>3</sub>', name: 'Propan-2-one' },
+            { id: 2, struct: 'CH<sub>3</sub>-CH<sub>2</sub>-CH<sub>2</sub>-OH', name: 'Propan-1-ol' },
+            { id: 3, struct: 'CH<sub>2</sub>=CH-CH<sub>3</sub>', name: 'Propene' },
+            { id: 4, struct: 'C<sub>6</sub>H<sub>5</sub>-COOH', name: 'Benzoic acid' },
+            { id: 5, struct: 'CH<sub>3</sub>-CH<sub>2</sub>-CH<sub>3</sub>', name: 'Propane' },
+            { id: 6, struct: 'CH<sub>3</sub>-CHO', name: 'Ethanal' },
+            { id: 7, struct: 'C<sub>6</sub>H<sub>5</sub>-OH', name: 'Phenol' },
+            { id: 8, struct: 'C<sub>6</sub>H<sub>5</sub>-CHO', name: 'Benzaldehyde' }
+        ];
+
+        // Màu sắc tươi sáng cho các cặp đúng
+        const hexColors = [
+            '#F87171', '#FB923C', '#FBBF24', '#A3E635', 
+            '#34D399', '#2DD4BF', '#22D3EE', '#38BDF8', 
+            '#60A5FA', '#818CF8', '#A78BFA', '#C084FC'
+        ];
+
+        let gameState = {
+            score: 0,
+            startTime: null,
+            timerInterval: null,
+            selectedCard: null,
+            matchesFound: 0,
+            audioCtx: null
+        };
+
+        // --- GIAO DIỆN LOGIC ---
+
+        function showLoginModal() {
+            document.getElementById('landingPage').classList.add('hidden');
+            document.getElementById('loginModal').classList.remove('hidden');
+        }
+
+        function hideLoginModal() {
+            document.getElementById('loginModal').classList.add('hidden');
+            document.getElementById('landingPage').classList.remove('hidden');
+        }
+
+        function startGame() {
+            const name = document.getElementById('studentName').value.trim();
+            const className = document.getElementById('className').value.trim();
+
+            if (!name || !className) {
+                // Hiệu ứng rung báo lỗi
+                const modalBox = document.querySelector('#loginModal > div');
+                modalBox.classList.add('animate-shake');
+                setTimeout(() => modalBox.classList.remove('animate-shake'), 400);
+                return;
+            }
+
+            document.getElementById('loginModal').classList.add('hidden');
+            document.getElementById('gameContainer').classList.remove('hidden');
+            
+            document.getElementById('dispName').textContent = name;
+            document.getElementById('dispClass').textContent = className;
+
+            initGame();
+        }
+
+        function resetGame() {
+            document.getElementById('resultModal').classList.add('hidden');
+            initGame();
+        }
+
+        function initGame() {
+            gameState.score = 0;
+            gameState.matchesFound = 0;
+            gameState.selectedCard = null;
+            document.getElementById('score').textContent = '0';
+            document.getElementById('timer').textContent = '00:00';
+            
+            initAudio();
+            initBoard();
+            
+            if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+            gameState.startTime = Date.now();
+            gameState.timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        // --- BOARD LOGIC ---
+        function initBoard() {
+            const colA = document.getElementById('colA');
+            const colB = document.getElementById('colB');
+            colA.innerHTML = '';
+            colB.innerHTML = '';
+
+            let structs = chemData.map(item => ({...item, type: 'struct'}));
+            let names = chemData.map(item => ({...item, type: 'name'}));
+
+            shuffleArray(structs);
+            shuffleArray(names);
+
+            structs.forEach(item => colA.appendChild(createCard(item, 'struct')));
+            names.forEach(item => colB.appendChild(createCard(item, 'name')));
+        }
+
+        function createCard(item, type) {
+            const el = document.createElement('div');
+            el.className = 'card bg-white border border-gray-200 rounded-xl p-4 shadow-sm text-lg text-gray-700 hover:shadow-md hover:border-pink-300';
+            el.dataset.id = item.id;
+            el.dataset.type = type;
+            el.innerHTML = type === 'struct' ? item.struct : item.name;
+            el.onclick = () => handleCardClick(el);
+            return el;
+        }
+
+        function handleCardClick(card) {
+            if (card.classList.contains('matched') || card.classList.contains('animate-shake')) return;
+            
+            // Toggle chọn
+            if (gameState.selectedCard === card) {
+                card.classList.remove('selected');
+                gameState.selectedCard = null;
+                return;
+            }
+
+            // Chọn thẻ đầu tiên
+            if (!gameState.selectedCard) {
+                gameState.selectedCard = card;
+                card.classList.add('selected');
+                return;
+            }
+
+            // Đã có 1 thẻ, kiểm tra logic
+            const prev = gameState.selectedCard;
+
+            // Cùng cột -> Chuyển vùng chọn
+            if (prev.dataset.type === card.dataset.type) {
+                prev.classList.remove('selected');
+                card.classList.add('selected');
+                gameState.selectedCard = card;
+                return;
+            }
+
+            // Ghép đôi
+            if (prev.dataset.id === card.dataset.id) {
+                handleMatch(prev, card);
+            } else {
+                handleMismatch(prev, card);
+            }
+        }
+
+        function handleMatch(card1, card2) {
+            playSound('ting');
+            gameState.score += 1;
+            gameState.matchesFound++;
+            document.getElementById('score').textContent = gameState.score;
+
+            const colorIndex = (card1.dataset.id - 1) % hexColors.length;
+            const color = hexColors[colorIndex];
+
+            [card1, card2].forEach(c => {
+                c.classList.remove('selected');
+                c.classList.add('matched');
+                c.style.backgroundColor = color;
+                c.style.borderColor = color;
+            });
+
+            gameState.selectedCard = null;
+        }
+
+        function handleMismatch(card1, card2) {
+            playSound('wrong');
+            gameState.score -= 1;
+            document.getElementById('score').textContent = gameState.score;
+
+            card1.classList.add('animate-shake');
+            card2.classList.add('animate-shake');
+            
+            setTimeout(() => {
+                card1.classList.remove('animate-shake', 'selected');
+                card2.classList.remove('animate-shake');
+                gameState.selectedCard = null;
+            }, 400);
+        }
+
+        function checkGame() {
+            clearInterval(gameState.timerInterval);
+            const remaining = chemData.length - gameState.matchesFound;
+            
+            // Phạt nếu chưa làm xong
+            if (remaining > 0) {
+                // gameState.score -= remaining; // (Tuỳ chọn: có thể trừ thêm điểm nếu nộp sớm)
+            }
+
+            document.getElementById('resultModal').classList.remove('hidden');
+            document.getElementById('resName').textContent = document.getElementById('dispName').textContent;
+            document.getElementById('resClass').textContent = document.getElementById('dispClass').textContent;
+            document.getElementById('resTime').textContent = document.getElementById('timer').textContent;
+            document.getElementById('resScore').textContent = gameState.score;
+            
+            const icon = document.getElementById('resultIcon');
+            if (remaining === 0 && gameState.score >= chemData.length) {
+                icon.textContent = "🏆";
+                playSound('win');
+                fireConfetti();
+            } else if (remaining === 0) {
+                icon.textContent = "😅";
+                playSound('win');
+            } else {
+                icon.textContent = "⚠️";
+                playSound('wrong');
+            }
+        }
+
+        // --- UTILS ---
+        function updateTimer() {
+            const delta = Math.floor((Date.now() - gameState.startTime) / 1000);
+            const m = Math.floor(delta / 60).toString().padStart(2, '0');
+            const s = (delta % 60).toString().padStart(2, '0');
+            document.getElementById('timer').textContent = `${m}:${s}`;
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // --- AUDIO ---
+        function initAudio() {
+            if (!gameState.audioCtx) gameState.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        function playSound(type) {
+            if (!gameState.audioCtx) return;
+            if (gameState.audioCtx.state === 'suspended') gameState.audioCtx.resume();
+            const now = gameState.audioCtx.currentTime;
+            
+            if (type === 'ting') {
+                const osc = gameState.audioCtx.createOscillator();
+                const gain = gameState.audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(gameState.audioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(1000, now + 0.1);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            } else if (type === 'wrong') {
+                const osc = gameState.audioCtx.createOscillator();
+                const gain = gameState.audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(gameState.audioCtx.destination);
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(100, now + 0.2);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'win') {
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                    const o = gameState.audioCtx.createOscillator();
+                    const g = gameState.audioCtx.createGain();
+                    o.connect(g);
+                    g.connect(gameState.audioCtx.destination);
+                    o.frequency.value = freq;
+                    o.type = 'triangle';
+                    g.gain.setValueAtTime(0, now + i*0.1);
+                    g.gain.linearRampToValueAtTime(0.1, now + i*0.1 + 0.1);
+                    g.gain.linearRampToValueAtTime(0, now + i*0.1 + 0.6);
+                    o.start(now + i*0.1);
+                    o.stop(now + i*0.1 + 0.6);
+                });
+            }
+        }
+
+        // --- CONFETTI ---
+        function fireConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            const particles = Array.from({length: 150}, () => ({
+                x: canvas.width/2, y: canvas.height/2,
+                vx: (Math.random()-0.5)*20,
+                vy: (Math.random()-0.5)*20 - 8,
+                color: hexColors[Math.floor(Math.random() * hexColors.length)],
+                size: Math.random()*8 + 4,
+                rotation: Math.random() * 360
+            }));
+
+            function animate() {
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                let active = false;
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.5; 
+                    p.vx *= 0.95;
+                    p.size *= 0.96;
+                    p.rotation += p.vx;
+                    if(p.size > 0.5) {
+                        active = true;
+                        ctx.save();
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.rotation * Math.PI / 180);
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+                        ctx.restore();
+                    }
+                });
+                if(active) requestAnimationFrame(animate);
+            }
+            animate();
+        }
+    </script>
+</body>
+</html>
